@@ -1,0 +1,46 @@
+<!doctype html><html lang="ms"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Box Player</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1240px;padding:0 4%;background:#090c13;color:#f6f8ff;font:15px system-ui}header,form,footer,.row{display:flex;align-items:center;gap:10px}header{padding:24px 0;border-bottom:1px solid #222936;font-size:22px;letter-spacing:-1px}i,button,label,a,select{background:#1c2433;color:white;border:0;padding:12px 16px;border-radius:11px;font:600 14px system-ui;cursor:pointer;text-decoration:none}i,form button{background:#336cff}i{font-style:normal;padding:10px 13px}label,.end{margin-left:auto}button:hover,label:hover,a:hover{filter:brightness(1.3)}h1{font-size:clamp(25px,4vw,38px);letter-spacing:-1.3px;margin:34px 0 16px}form,aside,article{background:#101520;border:1px solid #293144;border-radius:18px;overflow:hidden}form{padding:7px 7px 7px 18px;color:#84adff}input{min-width:0;flex:1;background:none;border:none;color:white;font:16px system-ui}p,small,span{color:#9aa9c2;font-size:13px}p{margin:10px 2px 25px}main{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(280px,1fr);gap:20px}section{aspect-ratio:16/9;display:grid;place-items:center;background:radial-gradient(ellipse at bottom,#153f95,transparent 68%),#070b16;position:relative;overflow:hidden}canvas,video,img{position:absolute;width:100%;height:100%;object-fit:contain}audio{max-width:95%}section button{position:relative;border-radius:50%;width:74px;height:74px;font-size:26px;padding-left:21px;background:#ffffff19;border:1px solid #ffffff60;backdrop-filter:blur(8px)}footer,.row{padding:16px}strong,.item{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}aside{padding:4px}aside button{background:none;color:#a7b5cc;padding:9px}aside .row{border-bottom:1px solid #273042}#list{max-height:380px;overflow:auto}#list p{text-align:center;padding:45px 12px;line-height:2}.item{display:block;width:100%;text-align:left;padding:14px}.active{background:#1b3159;color:#97bbff}#msg{overflow-wrap:anywhere}a{display:inline-block} [hidden]{display:none!important}@media(max-width:760px){main{grid-template-columns:100%}footer{flex-wrap:wrap}header{font-size:19px}form{padding-left:10px}form span{display:none}label{padding:10px}}
+</style>
+<header><i>▶</i><b>Box Player</b><label for="files">＋ Buka fail</label><input hidden multiple type=file id="files"></header>
+<h1>Mainkan media anda</h1>
+<form><span>↗</span><input type=url required id="url" aria-label="Pautan" placeholder="Tampal pautan TeraBox atau URL media"><button> Buka → </button></form>
+<p id="msg" role=status>URL media terus dimainkan di sini. Pautan perkongsian dibuka di TeraBox.</p>
+<main><article><section id="stage"><canvas width=1000 height=563></canvas><button aria-label="Pilih fail" id="play">▶</button></section>
+<footer><strong id="title">Tiada media dipilih</strong><select class=end aria-label="Kelajuan" id="speed"><option>0.5</option><option selected value="1">1×</option><option>1.25</option><option>1.5</option><option>2</option></select><button id="next" aria-label="Seterusnya">▶▏</button><a hidden id="save" target="_blank" rel="noopener">↓</a></footer></article>
+<aside><div class=row><b>Senarai main</b><span id=count>0</span><button class=end id=clearAll>Kosongkan</button></div><div id=list></div></aside></main><p>Seret fail ke sini atau pilih beberapa fail sekaligus. Fail tempatan kekal pada peranti anda.</p>
+<script>
+const $=id=>document.getElementById(id),stage=$('stage'),empty=stage.innerHTML,queue=[],msg=$('msg'),save=$('save')
+let index=-1,media
+function idle(){
+stage.innerHTML=empty
+const c=stage.querySelector('canvas').getContext('2d')
+for(let i=0;i<85;i++){c.beginPath();c.strokeStyle='hsla('+(196+i)+',100%,68%,.32)';for(let x=0;x<=1000;x+=4)c.lineTo(x,335+i*1.6+85*Math.sin(x/147+i/34)+42*Math.sin(x/82-i/28));c.stroke()}
+$('play').onclick=()=>$('files').click()}
+function draw(){
+let l=$('list');l.replaceChildren();$('count').textContent=queue.length
+if(!queue.length)l.innerHTML='<p>Belum ada fail<br>Tambah pautan atau pilih fail tempatan.</p>'
+queue.forEach((q,i)=>{let b=document.createElement('button');b.className='item '+(i===index?'active':'');b.textContent=(i===index?'▶ ':i+1+'  ')+q.name;b.onclick=()=>openItem(i);l.append(b)})}
+function stop(){if(media){media.onerror=media.onended=media.ontimeupdate=null;media.pause?.();media.removeAttribute('src');media.load?.()}media=null;stage.replaceChildren()}
+function openItem(i){
+if(!queue[i])return
+stop();index=i;draw();let q=queue[i];$('title').textContent=q.name;save.hidden=false;save.href=q.src;save.download=q.local?q.name:'';save.title='Muat turun atau buka sumber'
+msg.textContent='Memuatkan…'
+function fallback(){stage.replaceChildren();let a=document.createElement('a');a.href=q.src;a.target='_blank';a.rel='noopener';a.textContent=q.share?'Buka di TeraBox ↗':q.local?'Simpan fail':'Buka sumber ↗';if(q.local)a.download=q.name;stage.append(a);msg.textContent=q.share?'Gunakan halaman perkongsian untuk melihat folder atau log masuk.':'Format tidak disokong atau akses media gagal. Semak URL dan kebenaran.'}
+if(q.share)return fallback()
+let m=media=document.createElement(q.kind);stage.append(m);m.onerror=fallback;m.onload=m.onloadedmetadata=()=>{if(media!==m)return;msg.textContent=q.name;if(q.pos&&q.pos<m.duration)m.currentTime=q.pos}
+if(q.kind!=='img'){m.controls=true;m.playsInline=true;m.playbackRate=+$('speed').value;m.ontimeupdate=()=>q.pos=m.currentTime;m.onended=()=>{q.pos=0;openItem(i+1)}}
+m.src=q.src;m.play?.().catch(()=>{})}
+function add(arr){let start=queue.length;queue.push(...arr);openItem(start)}
+function kind(s){return /\.(png|gif|webp|avif|jpe?g|bmp)$/i.test(s)?'img':/\.(mp3|wav|flac|m4a|ogg|aac)$/i.test(s)?'audio':'video'}
+function local(files){add(Array.from(files,f=>({local:true,name:f.name,src:URL.createObjectURL(f),kind:kind(f.name)})))}
+$('files').onchange=e=>{local(e.target.files);e.target.value=''}
+ondragover=e=>e.preventDefault();ondrop=e=>{e.preventDefault();local(e.dataTransfer.files)}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();let u=new URL($('url').value);if(u.protocol!=='https:'||u.username||u.password){msg.textContent='Gunakan URL HTTPS tanpa maklumat log masuk.';return}
+let share=/(^|\.)(terabox(app)?\.com|1024terabox\.com|teraboxlink\.com|terasharelink\.com)$/i.test(u.hostname)&&/^\/(s\/|sharing|share|wap\/)/.test(u.pathname)
+add([{name:share?'TeraBox · '+u.hostname:u.pathname.split('/').pop()||u.hostname,src:u.href,kind:kind(u.pathname),share}]);e.target.reset()}
+$('speed').onchange=e=>{if(media)media.playbackRate=+e.target.value}
+$('next').onclick=()=>queue.length?openItem((index+1)%queue.length):$('files').click()
+$('clearAll').onclick=()=>{stop();queue.splice(0).forEach(q=>q.local&&URL.revokeObjectURL(q.src));index=-1;save.hidden=true;save.removeAttribute('href');$('title').textContent='Tiada media dipilih';msg.textContent='Senarai dikosongkan.';idle();draw()}
+idle();draw()
+</script></html>
